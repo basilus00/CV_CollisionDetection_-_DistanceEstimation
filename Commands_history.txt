@@ -22,3 +22,10 @@ python scripts/preprocess_images_P1.py
 
 Add-Content -Path requirements.txt -Value "matplotlib>=3.10,<4.0"
 pip install -r requirements.txt
+
+(after adding ultralytics)
+pip install -r requirements.txt
+
+python scripts/object_detection_P2.py
+python scripts/object_detection_P2.py --max-images 100
+
