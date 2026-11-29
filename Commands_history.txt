@@ -1,0 +1,8 @@
+python -m venv .venv  (ok)
+source .venv/bin/activate (Nok:Linux Bash command)
+.venv\Scripts\Activate.ps1 (Nok:Windows blocks PowerShell scripts by default so if you want to run on powershell you must use the next command )
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser (ok:This command allow local scripts for your user account)
+.venv\Scripts\Activate.ps1 (ok:now the command works successfully)
+
+//or//
+.venv\Scripts\activate.bat (run this command on CMD instead)
