@@ -6,3 +6,19 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser (ok:This co
 
 //or//
 .venv\Scripts\activate.bat (run this command on CMD instead)
+
+
+deactivate (if you want to deactivate the virtual environment)
+
+pip install kaggle
+kaggle datasets download -d solesensei/solesensei_bdd100k --unzip -p data/downloads/bdd100k (if you want to install dataset)
+python scripts/prepare_Dataset_P1.py --limit 100 --seed 42
+python scripts/preprocess_images_P1.py
+
+or else use --source and use data from your local dataset
+python scripts/prepare_Dataset_P1.py --source C:\Users\mayss\Downloads\archive\bdd100k --limit 100 --seed 42
+python scripts/preprocess_images_P1.py
+
+
+Add-Content -Path requirements.txt -Value "matplotlib>=3.10,<4.0"
+pip install -r requirements.txt

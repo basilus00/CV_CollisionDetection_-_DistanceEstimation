@@ -16,14 +16,14 @@ IMAGE_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"
 }
 
-# Initial heuristics for ordinary 8-bit road images; tune using your sample.
+# Tuned heuristics for 8-bit road images (collision detection & distance estimation)
 DARK_MEAN = 65.0
 BRIGHT_MEAN = 190.0
 LOW_CONTRAST_STD = 35.0
-BLUR_LAPLACIAN_VARIANCE = 100.0
+BLUR_LAPLACIAN_VARIANCE = 80.0
 
 MIN_PSNR_DB = 15.0
-MIN_SSIM = 0.70
+MIN_SSIM = 0.55
 MIN_SCORE_GAIN = 0.01
 
 
@@ -71,16 +71,16 @@ def enhance(image: np.ndarray, before: dict[str, float]) -> tuple[np.ndarray, li
     issues: list[str] = []
 
     if before["mean_luminance"] < DARK_MEAN:
-        result = apply_gamma(result, 0.70)
+        result = apply_gamma(result, 0.72)
         issues.append("dark_gamma")
     elif before["mean_luminance"] > BRIGHT_MEAN:
-        result = apply_gamma(result, 1.35)
+        result = apply_gamma(result, 1.30)
         issues.append("bright_gamma")
 
     if before["contrast_std"] < LOW_CONTRAST_STD:
         lab = cv2.cvtColor(result, cv2.COLOR_BGR2LAB)
         lightness, a_channel, b_channel = cv2.split(lab)
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        clahe = cv2.createCLAHE(clipLimit=1.5, tileGridSize=(8, 8))
         lightness = clahe.apply(lightness)
         result = cv2.cvtColor(
             cv2.merge((lightness, a_channel, b_channel)),
@@ -88,9 +88,13 @@ def enhance(image: np.ndarray, before: dict[str, float]) -> tuple[np.ndarray, li
         )
         issues.append("low_contrast_clahe")
 
-    if before["laplacian_variance"] < BLUR_LAPLACIAN_VARIANCE:
-        blurred = cv2.GaussianBlur(result, (0, 0), sigmaX=1.2)
-        result = cv2.addWeighted(result, 1.4, blurred, -0.4, 0)
+    # Avoid sharpening low-contrast/noisy dark images to prevent false edges
+    if (
+        before["laplacian_variance"] < BLUR_LAPLACIAN_VARIANCE
+        and before["contrast_std"] >= LOW_CONTRAST_STD
+    ):
+        blurred = cv2.GaussianBlur(result, (0, 0), sigmaX=1.0)
+        result = cv2.addWeighted(result, 1.3, blurred, -0.3, 0)
         issues.append("blur_unsharp_mask")
 
     return result, issues
@@ -111,6 +115,111 @@ def fidelity_metrics(original: np.ndarray, candidate: np.ndarray) -> tuple[float
     return psnr, ssim
 
 
+def check_targeted_gain(
+    issues: list[str],
+    before: dict[str, float],
+    after: dict[str, float],
+) -> bool:
+    checks: list[bool] = []
+    if "dark_gamma" in issues or "bright_gamma" in issues:
+        checks.append(after["exposure_score"] > before["exposure_score"])
+    if "low_contrast_clahe" in issues:
+        checks.append(after["contrast_score"] > before["contrast_score"])
+    if "blur_unsharp_mask" in issues:
+        checks.append(after["sharpness_score"] > before["sharpness_score"])
+    return bool(checks) and all(checks)
+
+
+def make_side_by_side(
+    original: np.ndarray,
+    enhanced: np.ndarray,
+    label: str,
+    score_gain: float,
+) -> np.ndarray:
+    """Create a labeled side-by-side comparison image (Original | Enhanced)."""
+    h, w = original.shape[:2]
+    if enhanced.shape[:2] != (h, w):
+        enhanced = cv2.resize(enhanced, (w, h), interpolation=cv2.INTER_AREA)
+
+    banner_h = 36
+    canvas = np.zeros((h + banner_h, w * 2 + 8, 3), dtype=np.uint8)
+    canvas[:, w : w + 8] = (60, 60, 60)  # divider bar
+
+    canvas[banner_h:, :w] = original
+    canvas[banner_h:, w + 8 :] = enhanced
+
+    left_text = f"ORIGINAL | {label}"
+    right_text = f"ENHANCED (+{score_gain:.3f} score)"
+
+    cv2.putText(
+        canvas, left_text, (12, 24),
+        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (240, 240, 240), 2, cv2.LINE_AA,
+    )
+    cv2.putText(
+        canvas, right_text, (w + 20, 24),
+        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (120, 255, 120), 2, cv2.LINE_AA,
+    )
+    return canvas
+
+
+def display_top_enhancements(
+    records: list[dict],
+    comparisons_dir: Path,
+    top_n: int = 2,
+    show_window: bool = True,
+) -> None:
+    """Select the top N most noticeably enhanced images, save side-by-sides, and display."""
+    enhanced_records = [r for r in records if r["decision"] == "enhanced"]
+    if not enhanced_records:
+        print("No images were marked as 'enhanced' to display.")
+        return
+
+    # Rank by largest quality score gain
+    enhanced_records.sort(key=lambda r: r["score_gain"], reverse=True)
+    top_records = enhanced_records[:top_n]
+
+    comparisons_dir.mkdir(parents=True, exist_ok=True)
+    saved_panels: list[tuple[str, np.ndarray]] = []
+
+    print(f"\nTop {len(top_records)} most noticeably enhanced images:")
+    for idx, rec in enumerate(top_records, start=1):
+        panel = make_side_by_side(
+            rec["original"],
+            rec["enhanced"],
+            label=rec["image"],
+            score_gain=rec["score_gain"],
+        )
+        out_name = f"top{idx}_{Path(rec['image']).stem}_comparison.jpg"
+        out_path = comparisons_dir / out_name
+        cv2.imwrite(str(out_path), panel)
+        saved_panels.append((out_name, panel))
+
+        print(
+            f"  {idx}. {rec['image']} | issues={rec['issues']} | "
+            f"gain=+{rec['score_gain']:.4f} | psnr={rec['psnr_db']:.2f} | ssim={rec['ssim']:.3f}"
+        )
+        print(f"     Saved comparison: {out_path}")
+
+    if show_window and saved_panels:
+        try:
+            import matplotlib.pyplot as plt
+
+            fig, axes = plt.subplots(len(saved_panels), 1, figsize=(14, 5 * len(saved_panels)))
+            if len(saved_panels) == 1:
+                axes = [axes]
+
+            for ax, (title, panel_bgr) in zip(axes, saved_panels):
+                panel_rgb = cv2.cvtColor(panel_bgr, cv2.COLOR_BGR2RGB)
+                ax.imshow(panel_rgb)
+                ax.set_title(title)
+                ax.axis("off")
+
+            plt.tight_layout()
+            plt.show()
+        except Exception as exc:
+            print(f"Could not open display window ({exc}). View saved images in: {comparisons_dir}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -124,6 +233,17 @@ def main() -> None:
         type=Path,
         default=Path("data/processed"),
         help="Output directory for the selected images and metrics CSV.",
+    )
+    parser.add_argument(
+        "--top-n",
+        type=int,
+        default=2,
+        help="Number of top enhanced images to compare side-by-side.",
+    )
+    parser.add_argument(
+        "--no-show",
+        action="store_true",
+        help="Save comparison images without opening a GUI window.",
     )
     args = parser.parse_args()
 
@@ -157,6 +277,7 @@ def main() -> None:
         "psnr_db", "ssim",
     ]
     metrics_path = output_dir / "metrics.csv"
+    records: list[dict] = []
 
     with metrics_path.open("w", newline="", encoding="utf-8") as metrics_file:
         writer = csv.DictWriter(metrics_file, fieldnames=fields)
@@ -176,16 +297,7 @@ def main() -> None:
             after = image_metrics(candidate)
             psnr, ssim = fidelity_metrics(original, candidate)
 
-            targeted_gain = any((
-                "dark_gamma" in issues
-                and after["exposure_score"] > before["exposure_score"],
-                "bright_gamma" in issues
-                and after["exposure_score"] > before["exposure_score"],
-                "low_contrast_clahe" in issues
-                and after["contrast_score"] > before["contrast_score"],
-                "blur_unsharp_mask" in issues
-                and after["sharpness_score"] > before["sharpness_score"],
-            ))
+            targeted_gain = check_targeted_gain(issues, before, after)
             accept = (
                 bool(issues)
                 and after["quality_score"] >= before["quality_score"] + MIN_SCORE_GAIN
@@ -198,6 +310,16 @@ def main() -> None:
                 if not cv2.imwrite(str(destination), candidate):
                     raise RuntimeError(f"Could not write image: {destination}")
                 decision = "enhanced"
+                records.append({
+                    "image": relative_path.as_posix(),
+                    "issues": ";".join(issues),
+                    "decision": decision,
+                    "score_gain": after["quality_score"] - before["quality_score"],
+                    "psnr_db": psnr,
+                    "ssim": ssim,
+                    "original": original,
+                    "enhanced": candidate,
+                })
             else:
                 shutil.copy2(path, destination)
                 decision = "original"
@@ -221,6 +343,13 @@ def main() -> None:
     print(f"Processed {len(image_paths)} images.")
     print(f"Selected dataset: {output_images}")
     print(f"Metrics:          {metrics_path}")
+
+    display_top_enhancements(
+        records=records,
+        comparisons_dir=output_dir / "comparisons",
+        top_n=args.top_n,
+        show_window=not args.no_show,
+    )
 
 
 if __name__ == "__main__":
