@@ -3,3 +3,6 @@ opencv-python>=4.8
 scikit-image>=0.21
 matplotlib>=3.10,<4.0
 ultralytics
+transformers
+torch>=2.0
+pillow

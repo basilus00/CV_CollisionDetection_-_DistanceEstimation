@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Detect road users in images and save annotations plus a CSV."""
+"""Phase2: Object detction
+Detect road users in images and save annotations plus a CSV."""
 
 import argparse
 import csv

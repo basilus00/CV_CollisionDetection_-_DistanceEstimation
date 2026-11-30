@@ -29,3 +29,5 @@ pip install -r requirements.txt
 python scripts/object_detection_P2.py
 python scripts/object_detection_P2.py --max-images 100
 
+python scripts/object_detectionVid_P2.py --video "C:\Users\mayss\Downloads\test_video1.mp4"
+python scripts/depth_estimationVid_P3.py --video "C:\Users\mayss\Downloads\test_video1.mp4"
