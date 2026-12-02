@@ -30,4 +30,18 @@ python scripts/object_detection_P2.py
 python scripts/object_detection_P2.py --max-images 100
 
 python scripts/object_detectionVid_P2.py --video "C:\Users\mayss\Downloads\test_video1.mp4"
+
+
 python scripts/depth_estimationVid_P3.py --video "C:\Users\mayss\Downloads\test_video1.mp4"
+python scripts/depth_estimationVid_P3.py --video "C:\Users\mayss\Downloads\test_video1.mp4" --max-frames 30
+
+
+
+python scripts/split_kitti_selection_P3.py --root "C:/Users/mayss/Downloads/data_depth_selection/depth_selection/val_selection_cropped"  --output "data/kitti_selection_split"  --seed 42
+
+python -m scripts.train_depth_CNN_P3 --split-dir "data\kitti_selection_split" --epochs 20 --batch-size 2 --depth-scale 256 --max-depth 80
+$env:PYTHONPATH = "."
+python scripts\test_depth_CNN_P3.py --test-csv "data\kitti_selection_split\test.csv" --checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt" --output "runs\depth_test"
+python scripts/test_depth_CNN_P3.py  --input "C:\Users\mayss\Downloads\archive\bdd100k_seg\bdd100k\seg\images\test\f5fce005-00000320.jpg"  --checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt" --output "runs\depth_test"    
+python scripts/test_depth_cnn_P3.py --input "C:\path\to\image.png" --checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt" --output "runs\depth_test"
+
