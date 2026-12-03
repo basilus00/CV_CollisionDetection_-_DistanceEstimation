@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Evaluate a trained depth CNN on the test CSV or inspect an image/video."""
+"""Phase 3: Depth CNN evaluation and inspection.
+Evaluate a trained depth CNN on the test CSV or inspect an image/video."""
 
 import argparse
 import csv

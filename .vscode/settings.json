@@ -1,0 +1,23 @@
+{
+    "workbench.colorCustomizations": {
+        "fileColorCoder.red": "#ff0000",
+        "fileColorCoder.green": "#00aa00",
+        "fileColorCoder.blue": "#0066ff",
+        "fileColorCoder.yellow": "#ccaa00",
+        "fileColorCoder.orange": "#ff6600",
+        "fileColorCoder.purple": "#8800ff",
+        "fileColorCoder.pink": "#ff00aa",
+        "fileColorCoder.cyan": "#00aaaa",
+        "activityBar.background": "#580F33",
+        "titleBar.activeBackground": "#7C1648",
+        "titleBar.activeForeground": "#FEFCFD",
+        "titleBar.inactiveBackground": "#580F33",
+        "titleBar.inactiveForeground": "#FEFCFD",
+        "statusBar.background": "#580F33",
+        "statusBar.foreground": "#FEFCFD",
+        "statusBar.debuggingBackground": "#580F33",
+        "statusBar.debuggingForeground": "#FEFCFD",
+        "statusBar.noFolderBackground": "#580F33",
+        "statusBar.noFolderForeground": "#FEFCFD"
+    }
+}

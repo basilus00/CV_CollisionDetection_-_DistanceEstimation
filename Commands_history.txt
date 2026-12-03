@@ -1,3 +1,4 @@
+--------------------------------- setting up project-----------------------------------------------------------------------------------
 python -m venv .venv  (ok)
 source .venv/bin/activate (Nok:Linux Bash command)
 .venv\Scripts\Activate.ps1 (Nok:Windows blocks PowerShell scripts by default so if you want to run on powershell you must use the next command )
@@ -12,6 +13,8 @@ deactivate (if you want to deactivate the virtual environment)
 
 pip install kaggle
 kaggle datasets download -d solesensei/solesensei_bdd100k --unzip -p data/downloads/bdd100k (if you want to install dataset)
+
+----------------------------------------------Phase1----------------------------------------------------------
 python scripts/prepare_Dataset_P1.py --limit 100 --seed 42
 python scripts/preprocess_images_P1.py
 
@@ -23,6 +26,8 @@ python scripts/preprocess_images_P1.py
 Add-Content -Path requirements.txt -Value "matplotlib>=3.10,<4.0"
 pip install -r requirements.txt
 
+--------------------Phase2--------------------------------------------------------
+
 (after adding ultralytics)
 pip install -r requirements.txt
 
@@ -30,6 +35,8 @@ python scripts/object_detection_P2.py
 python scripts/object_detection_P2.py --max-images 100
 
 python scripts/object_detectionVid_P2.py --video "C:\Users\mayss\Downloads\test_video1.mp4"
+
+---------------------------------------Phase3-------------------------------------------------------------------------
 
 
 python scripts/depth_estimationVid_P3.py --video "C:\Users\mayss\Downloads\test_video1.mp4"
@@ -45,3 +52,15 @@ python scripts\test_depth_CNN_P3.py --test-csv "data\kitti_selection_split\test.
 python scripts/test_depth_CNN_P3.py  --input "C:\Users\mayss\Downloads\archive\bdd100k_seg\bdd100k\seg\images\test\f5fce005-00000320.jpg"  --checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt" --output "runs\depth_test"    
 python scripts/test_depth_cnn_P3.py --input "C:\path\to\image.png" --checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt" --output "runs\depth_test"
 
+python scripts/detect_estimateDistanceCNN_P3.py `
+>>   --input "C:\Users\mayss\Downloads\archive\bdd100k_seg\bdd100k\seg\images\test\f5fce005-00000320.jpg"  `
+>>   --detector-weights "yolo26n.pt" `
+>>   --depth-checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt"
+
+python scripts/detect_estimateDistanceCNN_P3.py `
+>>   --input "C:\Users\mayss\Downloads\test_video1.mp4"  `
+>>   --detector-weights "yolo26n.pt" `
+>>   --depth-checkpoint "runs\kitti_depth_cnn\depth_cnn_best.pt" `
+>>   --max-frames 300
+
+-------------------------------------------Phase4-------------------------------------------------------------
