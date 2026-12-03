@@ -233,15 +233,13 @@ docs/
 
 Embed a still image in the README:
 
-```markdown
 ![Object detections and estimated depth](runs/depth_video/test_video1_inspection.jpg)
-```
+
 
 Link a demo video:
 
-```markdown
-[Watch the object detection and depth-estimation demo](runs/depth_video/test_video1_depth_annotated.mp4)
-```
+![Watch the object detection and depth-estimation demo](runs/depth_video/test_video1_depth_annotated.mp4)
+
 
 Replace these example filenames with your actual inspection outputs. If the generated result is under `runs/`, copy the selected image/video into `docs/media/` before embedding it. Do not commit the entire `runs/` directory.
 
